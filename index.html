@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Happy New Year 2026</title>
+
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    background: radial-gradient(circle at bottom, #0a0a23, #000);
+    overflow: hidden;
+    height: 100%;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.text {
+    position: absolute;
+    width: 100%;
+    text-align: center;
+    top: 40%;
+    z-index: 10;
+    color: gold;
+    font-weight: bold;
+    letter-spacing: 8px;
+    pointer-events: none;
+}
+
+.letter {
+    display: inline-block;
+    font-size: 4rem;
+    transform: scale(0);
+    opacity: 0;
+    animation: popIn 0.6s forwards;
+}
+
+.popOut {
+    animation: popOut 0.6s forwards;
+}
+
+@keyframes popIn {
+    0% { transform: scale(0); opacity: 0; }
+    80% { transform: scale(1.4); }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes popOut {
+    from { transform: scale(1); opacity: 1; }
+    to { transform: scale(0); opacity: 0; }
+}
+</style>
+</head>
+
+<body>
+
+<div id="text" class="text"></div>
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+
+window.onresize = () => {
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+};
+
+const colors = ["#ff0043","#14fc56","#1e90ff","#ffd700","#ff7f50"];
+
+// ================= FIRECRACKER BACKGROUND =================
+class Firework {
+    constructor(intense=false) {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height * 0.6;
+        this.particles = [];
+        const count = intense ? 80 : 40;
+        for (let i = 0; i < count; i++) {
+            this.particles.push({
+                x: this.x,
+                y: this.y,
+                vx: (Math.random()-0.5)*7,
+                vy: (Math.random()-0.5)*7,
+                life: 70,
+                color: colors[Math.floor(Math.random()*colors.length)]
+            });
+        }
+    }
+}
+
+let fireworks = [];
+let intenseMode = true;
+
+// Start background crackers IMMEDIATELY
+setInterval(() => {
+    fireworks.push(new Firework(intenseMode));
+}, 400);
+
+// ================= TEXT FORMING CRACKERS =================
+class Particle {
+    constructor(x, y, tx, ty, color) {
+        this.x = x;
+        this.y = y;
+        this.tx = tx;
+        this.ty = ty;
+        this.color = color;
+    }
+    update() {
+        this.x += (this.tx - this.x) * 0.08;
+        this.y += (this.ty - this.y) * 0.08;
+        ctx.fillStyle = this.color;
+        ctx.fillRect(this.x, this.y, 2, 2);
+    }
+}
+
+let textParticles = [];
+
+function formTextWithCrackers(text) {
+    textParticles = [];
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    ctx.font = "bold 120px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(text, canvas.width/2, canvas.height/2);
+
+    const data = ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    for (let y=0;y<canvas.height;y+=6) {
+        for (let x=0;x<canvas.width;x+=6) {
+            if (data[(y*canvas.width+x)*4+3] > 150) {
+                textParticles.push(
+                    new Particle(
+                        Math.random()*canvas.width,
+                        canvas.height,
+                        x,y,
+                        colors[Math.floor(Math.random()*colors.length)]
+                    )
+                );
+            }
+        }
+    }
+}
+
+// ================= MAIN LOOP =================
+function animate() {
+    ctx.fillStyle = "rgba(0,0,0,0.25)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    fireworks.forEach((fw, i) => {
+        fw.particles.forEach((p, j) => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.life--;
+            ctx.fillStyle = p.color;
+            ctx.fillRect(p.x, p.y, 2, 2);
+            if (p.life <= 0) fw.particles.splice(j,1);
+        });
+        if (fw.particles.length === 0) fireworks.splice(i,1);
+    });
+
+    textParticles.forEach(p => p.update());
+    requestAnimationFrame(animate);
+}
+animate();
+
+// ================= TEXT SEQUENCE =================
+const textDiv = document.getElementById("text");
+
+function showWord(word, delay=120) {
+    textDiv.innerHTML = "";
+    [...word].forEach((c,i)=>{
+        const s=document.createElement("span");
+        s.className="letter";
+        s.style.animationDelay=`${i*delay}ms`;
+        s.textContent=c;
+        textDiv.appendChild(s);
+    });
+}
+
+function popOutText() {
+    document.querySelectorAll(".letter")
+        .forEach(l=>l.classList.add("popOut"));
+}
+
+// HAPPY (extra crackers)
+setTimeout(()=>{
+    intenseMode = true;
+    showWord("HAPPY");
+    formTextWithCrackers("HAPPY");
+},500);
+
+// Reduce intensity after HAPPY
+setTimeout(()=>{
+    popOutText();
+    intenseMode = false;
+},3000);
+
+// NEW YEAR
+setTimeout(()=>{
+    showWord("NEW YEAR");
+    formTextWithCrackers("NEW YEAR");
+},3800);
+
+setTimeout(popOutText,7000);
+
+// 2026 GRAND FINALE
+setTimeout(()=>{
+    intenseMode = true;
+    showWord("2026");
+    formTextWithCrackers("2026");
+},7800);
+</script>
+
+</body>
+</html>
